@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sci-Fi Hero - Web Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="main-menu-screen">
+        <div id="main-menu-content">
+            <div id="main-menu-buttons">
+                <button id="new-game-btn" class="main-menu-btn">New Game</button>
+                <button id="continue-btn" class="main-menu-btn">Continue</button>
+                <button id="options-btn" class="main-menu-btn">Options</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="game-container" class="hidden">
+        <div id="game-header">
+            <h1>Sci-Fi Hero</h1>
+            <div id="player-info">
+                <span id="player-name">Hero</span>
+                <span id="money">$<span id="money-amount">3000</span></span>
+            </div>
+        </div>
+        
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="ui-overlay">
+            <div id="intro-sequence" class="hidden">
+                <div id="intro-character-container">
+                    <img id="intro-character" src="" alt="Character" class="hidden">
+                </div>
+                <div id="dialog-box" class="hidden">
+                    <div id="dialog-text"></div>
+                    <button id="dialog-next-btn" class="dialog-next-btn">NEXT</button>
+                </div>
+                <img id="intro-middle-finger" src="" alt="Middle Finger" style="display: none;">
+            </div>
+            <div id="dialog-box" class="hidden">
+                <div id="dialog-text"></div>
+                <div id="dialog-arrow">▼</div>
+            </div>
+            
+            <div id="battle-screen" class="hidden">
+                <div id="battle-ui">
+                    <div id="enemy-pokemon-info">
+                        <div id="enemy-name"></div>
+                        <div id="enemy-hp-bar">
+                            <div id="enemy-hp-fill"></div>
+                        </div>
+                        <div id="enemy-hp-text"></div>
+                    </div>
+                    <div id="player-pokemon-info">
+                        <div id="player-name"></div>
+                        <div id="player-hp-bar">
+                            <div id="player-hp-fill"></div>
+                        </div>
+                        <div id="player-hp-text"></div>
+                    </div>
+                    <div id="battle-actions" class="hidden">
+                        <button class="battle-btn" data-action="fight">FIGHT</button>
+                        <button class="battle-btn" data-action="pokemon">HERO</button>
+                        <button class="battle-btn" data-action="item">ITEM</button>
+                        <button class="battle-btn" data-action="run">RUN</button>
+                    </div>
+                    <div id="battle-moves" class="hidden">
+                        <button class="move-btn" data-move="0"></button>
+                        <button class="move-btn" data-move="1"></button>
+                        <button class="move-btn" data-move="2"></button>
+                        <button class="move-btn" data-move="3"></button>
+                    </div>
+                    <div id="battle-message"></div>
+                </div>
+            </div>
+            
+            <div id="menu-screen" class="hidden">
+                <div id="menu-options">
+                    <button class="menu-btn" data-menu="pokemon">HERO</button>
+                    <button class="menu-btn" data-menu="bag">BAG</button>
+                    <button class="menu-btn" data-menu="save">SAVE</button>
+                    <button class="menu-btn" data-menu="exit">EXIT</button>
+                </div>
+            </div>
+            
+            <div id="pokemon-screen" class="hidden">
+                <div id="pokemon-list"></div>
+                <button id="close-pokemon" class="close-btn">CLOSE</button>
+            </div>
+            
+            <div id="bag-screen" class="hidden">
+                <div id="bag-items"></div>
+                <button id="close-bag" class="close-btn">CLOSE</button>
+            </div>
+            
+            <div id="options-screen" class="hidden">
+                <h2>Options</h2>
+                <div id="options-content">
+                    <div class="option-section">
+                        <h3>Controls</h3>
+                        <div class="control-info">
+                            <p><strong>Movement:</strong> Arrow Keys or WASD</p>
+                            <p><strong>Menu:</strong> ESC</p>
+                            <p><strong>Confirm:</strong> Enter or Space</p>
+                        </div>
+                    </div>
+                </div>
+                <button id="close-options" class="close-btn">CLOSE</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="pokemon-data.js"></script>
+    <script src="utils.js"></script>
+    <script src="pokemon.js"></script>
+    <script src="player.js"></script>
+    <script src="map.js"></script>
+    <script src="levels.js"></script>
+    <script src="villain.js"></script>
+    <script src="battle.js"></script>
+    <script src="npc.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
+
