@@ -27,90 +27,40 @@ class Map {
     }
     
     generateMap() {
-        // DESIGN: Side-scroller style level meant to be run left→right and right→left.
-        // We build a long horizontal corridor near the bottom with themed sections.
+        // Planet surface-style layout.
+        // Tile meanings (all walkable in this version):
+        // 1 = default tech ground
+        // 2 = rocky crater rim
+        // 0 = deep void (only starfield shows through)
 
-        const pathY = this.height - 5; // keep main lane close to the bottom
-        const pathThickness = 3; // how many tiles tall the safe corridor is
-
-        // 1) Fill everything with lava (danger)
+        // 1) Start with default tech ground everywhere
         for (let y = 0; y < this.height; y++) {
             for (let x = 0; x < this.width; x++) {
-                this.tiles[y][x] = 2; // Lava
+                this.tiles[y][x] = 1;
             }
         }
 
-        // 2) Carve the main horizontal path corridor
-        for (let y = pathY - Math.floor(pathThickness / 2); y <= pathY + Math.floor(pathThickness / 2); y++) {
-            if (y < 0 || y >= this.height) continue;
-            for (let x = 0; x < this.width; x++) {
-                this.tiles[y][x] = 1; // Safe path/platform
-            }
-        }
+        // 2) Scatter several random circular craters across the planet
+        const craterCount = 10;
+        for (let i = 0; i < craterCount; i++) {
+            const c = {
+                x: random(10, this.width - 10),
+                y: random(10, this.height - 10),
+                radius: random(5, 9)
+            };
 
-        // 3) Section theming across X to make going right and back left interesting.
-        const section1End = Math.floor(this.width * 0.25); // spawn / intro zone
-        const section2End = Math.floor(this.width * 0.5);  // crystal fields
-        const section3End = Math.floor(this.width * 0.75); // ruined structures
-        // last 25% is the boss / finale stretch
-
-        // Section 1: Clean safe runway with occasional ground (type 0) accents.
-        for (let x = 2; x < section1End; x++) {
-            const y = pathY;
-            if (this.tiles[y][x] === 1 && (x % 4 === 0)) {
-                this.tiles[y][x] = 0; // ground accent on the path
-            }
-        }
-
-        // Section 2: Crystals above and below the path so it feels tighter.
-        for (let x = section1End; x < section2End; x++) {
-            const aboveY = pathY - 2;
-            const belowY = pathY + 2;
-            if (aboveY >= 0 && this.tiles[aboveY][x] === 2 && x % 3 === 0) {
-                this.tiles[aboveY][x] = 3; // crystal/rock
-            }
-            if (belowY < this.height && this.tiles[belowY][x] === 2 && x % 4 === 0) {
-                this.tiles[belowY][x] = 3;
-            }
-        }
-
-        // Section 3: Broken alien structures hanging over the path.
-        for (let x = section2End; x < section3End; x += 6) {
-            const topY = pathY - 4;
-            for (let dx = 0; dx < 4; dx++) {
-                for (let dy = 0; dy < 3; dy++) {
-                    const tx = x + dx;
-                    const ty = topY + dy;
-                    if (tx >= 0 && tx < this.width && ty >= 0 && ty < this.height) {
-                        this.tiles[ty][tx] = 4; // structures above
+            for (let y = Math.floor(c.y - c.radius - 3); y <= Math.floor(c.y + c.radius + 3); y++) {
+                for (let x = Math.floor(c.x - c.radius - 3); x <= Math.floor(c.x + c.radius + 3); x++) {
+                    if (x < 0 || x >= this.width || y < 0 || y >= this.height) continue;
+                    const dx = x - c.x;
+                    const dy = y - c.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < c.radius - 2) {
+                        this.tiles[y][x] = 0; // deep void inside crater
+                    } else if (dist < c.radius + 1) {
+                        this.tiles[y][x] = 2; // rocky rim
                     }
                 }
-            }
-        }
-
-        // Section 4: Finale stretch – lava comes up close to the path edges.
-        for (let x = section3End; x < this.width; x++) {
-            const topLavaY = pathY - Math.floor(pathThickness / 2) - 1;
-            const bottomLavaY = pathY + Math.floor(pathThickness / 2) + 1;
-            if (topLavaY >= 0) {
-                this.tiles[topLavaY][x] = 2;
-            }
-            if (bottomLavaY < this.height) {
-                this.tiles[bottomLavaY][x] = 2;
-            }
-        }
-
-        // Final pass: ensure the entire corridor is perfectly even and cool-looking.
-        for (let x = 0; x < this.width; x++) {
-            for (let y = pathY - Math.floor(pathThickness / 2); y <= pathY + Math.floor(pathThickness / 2); y++) {
-                if (y >= 0 && y < this.height) {
-                    this.tiles[y][x] = 1; // flat, even platform across whole level
-                }
-            }
-            // Keep pits directly below the platform as dark lava (tile 2)
-            const supportY = pathY + Math.floor(pathThickness / 2) + 1;
-            if (supportY >= 0 && supportY < this.height) {
-                this.tiles[supportY][x] = 2;
             }
         }
     }
@@ -159,10 +109,13 @@ class Map {
         const tilesToDrawX = Math.ceil(canvasWidth / this.tileSize) + 2;
         const tilesToDrawY = Math.ceil(canvasHeight / this.tileSize) + 2;
         
-        // Color palette (black space + neon blue path)
+        // Color palette (stylized sci‑fi ground to better match main character)
         const colors = {
-            midGround: '#0B1628',         // dark blue base
-            groundHighlights: '#00CCFF'   // neon blue highlight
+            groundBase: '#0b1020',        // deep space‑blue
+            groundMid: '#151b33',         // mid tone for soft bands
+            groundHighlight: '#202b4a',   // panel highlight
+            lavaOuter: '#ff7a3c',         // bright orange lava
+            lavaInner: '#ffd86a'          // yellow hot core
         };
         
         // Draw tiles with wrapping
@@ -186,19 +139,44 @@ class Map {
                 
                 const tile = this.tiles[tileY][tileX];
 
-                // Only draw the main platform; everything else is space (black + stars)
-                if (tile === 1) {
-                    // Neon blue platform
-                    ctx.fillStyle = colors.midGround;
-                    ctx.fillRect(screenX, screenY, this.tileSize, this.tileSize);
+                switch (tile) {
+                    case 1: {
+                        // Clean sci‑fi ground panels – simple, bold to match sprite style
+                        // Slight vertical banding for interest
+                        const band = tileX % 4;
+                        ctx.fillStyle = band < 2 ? colors.groundBase : colors.groundMid;
+                        ctx.fillRect(screenX, screenY, this.tileSize, this.tileSize);
 
-                    // Inner glow strip
-                    ctx.fillStyle = colors.groundHighlights;
-                    ctx.fillRect(screenX + 1, screenY + 1, this.tileSize - 2, this.tileSize - 6);
+                        // Panel edge highlight, sparse so it doesn't look noisy
+                        const hash = ((tileX * 73856093) ^ (tileY * 19349663)) >>> 0;
+                        if (hash % 13 === 0) {
+                            ctx.fillStyle = colors.groundHighlight;
+                            ctx.fillRect(
+                                screenX + 2,
+                                screenY + 2,
+                                this.tileSize - 4,
+                                this.tileSize - 4
+                            );
+                        }
+                        break;
+                    }
+                    case 2: {
+                        // Glowing lava ring segments around craters – bright, cartoony
+                        ctx.fillStyle = colors.lavaOuter;
+                        ctx.fillRect(screenX, screenY, this.tileSize, this.tileSize);
 
-                    // Simple top edge highlight
-                    ctx.fillStyle = '#66FFFF';
-                    ctx.fillRect(screenX, screenY, this.tileSize, 2);
+                        ctx.fillStyle = colors.lavaInner;
+                        ctx.fillRect(
+                            screenX + 2,
+                            screenY + 2,
+                            this.tileSize - 4,
+                            this.tileSize - 4
+                        );
+                        break;
+                    }
+                    default:
+                        // 0 = void – let starfield show through
+                        break;
                 }
             }
         }

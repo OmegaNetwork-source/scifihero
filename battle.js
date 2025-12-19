@@ -1,6 +1,7 @@
 // Battle system
 class Battle {
     constructor(playerPokemon, wildPokemon, villain = null) {
+        // Treat these as "hero" and "enemy" internally, even though we still use the Pokemon model
         this.playerPokemon = playerPokemon;
         this.wildPokemon = wildPokemon;
         this.villain = villain; // Villain object if this is a villain battle
@@ -37,7 +38,7 @@ class Battle {
             this.animate();
         }
         const encounterMessage = this.villain 
-            ? `Villain ${this.villain.villainType} appeared! Prepare for battle!` 
+            ? 'Maestro appeared! Prepare for battle!' 
             : `A wild ${this.wildPokemon.name} appeared!`;
         await showBattleMessage(encounterMessage, 2000);
         
@@ -57,7 +58,7 @@ class Battle {
     }
     
     drawPokemon() {
-        // Draw Pokemon sprites/representations in battle
+        // Draw battle sprites/representations
         const battleUI = document.getElementById('battle-ui');
         let canvas = document.getElementById('battle-canvas');
         
@@ -89,7 +90,7 @@ class Battle {
         const villainBob = Math.sin(Date.now() / 500) * 5; // Bob 5 pixels
         const playerBob = Math.sin((Date.now() + 250) / 500) * 5; // Offset bob for player
         
-        // Draw enemy (villain or Pokemon) (top right, positioned on edge)
+        // Draw enemy (villain or creature) (top right, positioned on edge)
         const enemyX = canvas.width * 0.75;
         const enemyY = canvas.height * 0.35; // Moved up slightly
         
@@ -194,7 +195,7 @@ class Battle {
                 ctx.fillText('VILLAIN', enemyX, villainCenterY);
             }
         } else {
-            // Draw Pokemon sprite/emoji (with bobbing)
+            // Draw enemy emoji (with bobbing) if no villain sprite
             ctx.font = '120px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -287,24 +288,26 @@ class Battle {
     }
     
     updateUI() {
-        // Update enemy Pokemon info - use villain name if it's a villain battle
-        const enemyName = this.villain ? `VILLAIN ${this.villain.villainType}` : this.wildPokemon.name;
+        // Update enemy info - use Maestro if it's a villain battle
+        const enemyName = this.villain ? 'MAESTRO' : this.wildPokemon.name;
         document.getElementById('enemy-name').textContent = enemyName;
         updateHPBar('enemy-hp-fill', this.wildPokemon.currentHP, this.wildPokemon.maxHP);
         document.getElementById('enemy-hp-text').textContent = 
             `HP: ${this.wildPokemon.currentHP}/${this.wildPokemon.maxHP}`;
         
-        // Update player Pokemon info
+        // Update player hero/creature info
         document.getElementById('player-name').textContent = this.playerPokemon.name;
         updateHPBar('player-hp-fill', this.playerPokemon.currentHP, this.playerPokemon.maxHP);
         document.getElementById('player-hp-text').textContent = 
             `HP: ${this.playerPokemon.currentHP}/${this.playerPokemon.maxHP}`;
         
-        // Update move buttons
+        // Update move buttons – override names for our custom attacks
         const moveButtons = document.querySelectorAll('.move-btn');
+        const customNames = ['Chainsaw', 'Laser Blast', 'Grenade', 'Plasma'];
         this.playerPokemon.moves.forEach((move, index) => {
             if (moveButtons[index]) {
-                moveButtons[index].textContent = `${move.name} PP:${move.currentPP}/${move.pp}`;
+                const label = customNames[index] || move.name;
+                moveButtons[index].textContent = label;
                 moveButtons[index].disabled = move.currentPP <= 0;
             }
         });
@@ -328,11 +331,9 @@ class Battle {
                 this.state = 'moves';
                 this.updateUI();
                 break;
-            case 'pokemon':
-                await this.showPokemonMenu();
-                break;
-            case 'item':
-                await this.showItemMenu();
+            case 'capture':
+                // Directly attempt capture
+                await this.tryCatch();
                 break;
             case 'run':
                 await this.tryRun();
@@ -401,7 +402,7 @@ class Battle {
         const moveIndex = this.wildPokemon.moves.indexOf(move);
         this.wildPokemon.useMove(moveIndex);
         
-        await showBattleMessage(`Wild ${this.wildPokemon.name} used ${move.name}!`, 1500);
+        await showBattleMessage(`${this.wildPokemon.name} used ${move.name}!`, 1500);
         
         if (move.power > 0) {
             const damage = calculateDamage(this.wildPokemon, this.playerPokemon, move);
@@ -422,8 +423,8 @@ class Battle {
                 await showBattleMessage(`${this.playerPokemon.name} fainted!`, 2000);
                 
                 if (game.player.hasAlivePokemon()) {
-                    await showBattleMessage('Choose another Pokemon!', 1500);
-                    // In a full game, you'd show Pokemon selection here
+                    await showBattleMessage('Your hero is down! You need another ally.', 1500);
+                    // In a full game, you'd show hero/ally selection here
                     this.endBattle(false);
                 } else {
                     await showBattleMessage('You blacked out!', 2000);
@@ -452,33 +453,16 @@ class Battle {
         }
     }
     
-    async showPokemonMenu() {
-        // Simplified - just show message
-        await showBattleMessage('Choose a Pokemon to switch!', 1500);
-        // In full game, show Pokemon selection UI
-    }
-    
-    async showItemMenu() {
-        // Check if player has Pokeballs
-        if (typeof game !== 'undefined' && game.player && game.player.inventory.pokeball > 0) {
-            await this.tryCatch();
-        } else {
-            await showBattleMessage('You have no Pokeballs!', 1500);
-            this.state = 'actions';
-            this.updateUI();
-        }
-    }
-    
     async tryCatch() {
         if (typeof game === 'undefined' || !game.player || game.player.inventory.pokeball <= 0) {
-            await showBattleMessage('You have no Pokeballs!', 1500);
+            await showBattleMessage('You have no capture orbs!', 1500);
             this.state = 'actions';
             this.updateUI();
             return;
         }
         
         game.player.useItem('pokeball');
-        await showBattleMessage('You threw a Pokeball!', 1500);
+        await showBattleMessage('You threw a capture orb!', 1500);
         
         const catchRate = this.wildPokemon.calculateCatchRate(
             this.wildPokemon.currentHP,
@@ -490,12 +474,12 @@ class Battle {
         
         if (Math.random() < catchRate) {
             this.captured = true;
-            await showBattleMessage(`Gotcha! ${this.wildPokemon.name} was caught!`, 2000);
+            await showBattleMessage(`Captured! ${this.wildPokemon.name} is now on your side!`, 2000);
             
             if (game.player.addPokemon(this.wildPokemon)) {
-                await showBattleMessage(`${this.wildPokemon.name} was added to your party!`, 2000);
+                await showBattleMessage(`${this.wildPokemon.name} joined your squad!`, 2000);
             } else {
-                await showBattleMessage('Your party is full! Pokemon was sent to PC.', 2000);
+                await showBattleMessage('Your squad is full! The creature was sent to storage.', 2000);
             }
             
             this.endBattle(true);

@@ -1,27 +1,27 @@
-# Pokemon Red - Web Edition
+# Sci-Fi Hero - Web Edition
 
-A comprehensive web-based Pokemon game inspired by Pokemon Red for Game Boy. Built with vanilla JavaScript, HTML5 Canvas, and CSS.
+A comprehensive web-based sci-fi adventure game. Built with vanilla JavaScript, HTML5 Canvas, and CSS.
 
 ## Features
 
-- **Tile-based Map System**: Explore a procedurally generated world with grass, paths, water, trees, and buildings
-- **Player Movement**: Smooth character movement with arrow keys or WASD
-- **Random Pokemon Encounters**: Encounter wild Pokemon while walking in tall grass
+- **Tile-based Map System**: Explore a procedurally generated alien planet with varied terrain, craters, and sci-fi structures
+- **Player Movement**: Smooth character movement with arrow keys or WASD in all directions
 - **Turn-based Battle System**: Full battle mechanics with type effectiveness, moves, and status effects
-- **Pokemon Capture**: Use Pokeballs to catch wild Pokemon
+- **Creature Capture**: Use capture orbs to recruit enemies to your squad
 - **NPCs with Dialog**: Interact with NPCs who have random dialog
-- **Party Management**: Build a team of up to 6 Pokemon
-- **Inventory System**: Manage items like Pokeballs and Potions
-- **Menu System**: Access Pokemon, Bag, Save, and other features via ESC key
+- **Squad Management**: Build a team of up to 6 allies
+- **Inventory System**: Manage items like capture orbs and healing items
+- **Menu System**: Access Squad, Bag, Save, and other features via ESC key
+- **Massive Open World**: Explore a huge, continuous planet surface with wrapping boundaries
 
 ## How to Play
 
 1. Open `index.html` in a modern web browser
 2. Use **Arrow Keys** or **WASD** to move your character
-3. Walk in tall grass (green tiles) to encounter wild Pokemon
-4. Battle Pokemon and catch them with Pokeballs
+3. Explore the alien planet surface
+4. Battle enemies and capture them with capture orbs
 5. Press **ESC** to open the menu
-6. Interact with NPCs (blue squares) by walking into them
+6. Interact with NPCs by walking into them
 
 ## Controls
 
@@ -34,19 +34,19 @@ A comprehensive web-based Pokemon game inspired by Pokemon Red for Game Boy. Bui
 
 ### Battle System
 - Turn-based combat with type effectiveness
-- Each Pokemon has 4 moves with limited PP
+- Each hero has 4 moves with limited PP
 - Use moves strategically based on type advantages
-- Catch Pokemon when their HP is low for better success rate
+- Capture enemies when their HP is low for better success rate
 
-### Pokemon Types
-The game includes type effectiveness calculations:
-- Fire beats Grass
-- Water beats Fire
-- Electric beats Water
-- And more classic Pokemon type matchups
+### Battle Moves
+Your hero can use:
+- **Chainsaw**: Close-range melee attack
+- **Laser Blast**: Ranged energy attack
+- **Grenade**: Explosive area damage
+- **Plasma**: High-energy beam attack
 
-### Starter Pokemon
-You begin with a Pikachu at level 5.
+### Starter Hero
+You begin with a level 5 hero ready for battle.
 
 ## Technical Details
 
@@ -60,20 +60,20 @@ You begin with a Pikachu at level 5.
 When you're ready to add sprites, you can:
 1. Replace the simple colored rectangles with sprite images
 2. Add sprite sheets for character animations
-3. Include Pokemon sprites for battles
+3. Include battle sprites for combat
 4. Add tile sprites for the map
 
 The game is structured to easily accommodate sprite integration - simply modify the `draw()` methods in each class to render images instead of shapes.
 
 ## Future Enhancements
 
-- Pokemon evolution system
-- More Pokemon species
-- Multiple maps/areas
-- Trainer battles
-- Pokemon Center for healing
-- PokeMart for items
-- PC storage system
+- Hero evolution/upgrade system
+- More creature species
+- Multiple planets/areas
+- Boss battles
+- Healing stations
+- Item shops
+- Storage system for captured creatures
 - Level up and experience system
 
 ## Browser Compatibility
@@ -83,5 +83,4 @@ Works best in modern browsers:
 - Firefox
 - Safari
 
-Enjoy your Pokemon adventure!
-
+Enjoy your sci-fi adventure!

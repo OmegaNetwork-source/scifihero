@@ -63,8 +63,8 @@ const game = {
         this.levels = null;
         
         // Initialize game objects
-        // Wide map tuned for horizontal side-scrolling
-        this.map = new Map(200, 60);
+        // Larger map so repetition is much harder to notice
+        this.map = new Map(320, 200);
         const tileSize = this.map.tileSize;
         const pathY = this.map.height - 5;
         const pathThickness = 3;
@@ -74,7 +74,7 @@ const game = {
         // Start player near the left edge on the ground lane (we'll lock Y in movement)
         this.player = new Player(50, startY);
         
-        // Give player a starter Pokemon
+        // Give player a starter ally
         const starter = new Pokemon('pikachu', 5);
         this.player.addPokemon(starter);
         
@@ -140,7 +140,7 @@ const game = {
     
     continueGame() {
         // Try to load saved game
-        const saveData = localStorage.getItem('pokemonSave');
+        const saveData = localStorage.getItem('heroSave');
         if (saveData) {
             try {
                 // Hide main menu
@@ -163,8 +163,8 @@ const game = {
                 // this.levels = new LevelSystem();
                 this.levels = null;
                 
-                // Same side-scroller map layout when continuing
-                this.map = new Map(200, 60);
+                // Same map layout when continuing
+                this.map = new Map(320, 200);
                 const tileSize = this.map.tileSize;
                 const pathY = this.map.height - 5;
                 const pathThickness = 3;
@@ -174,7 +174,7 @@ const game = {
                 this.player.money = data.player.money || 3000;
                 this.player.inventory = data.player.inventory || { pokeball: 10, potion: 5 };
                 
-                // Restore Pokemon party
+                // Restore squad
                 if (data.player.party && data.player.party.length > 0) {
                     data.player.party.forEach(p => {
                         const pokemon = new Pokemon(p.species, p.level);
@@ -184,6 +184,7 @@ const game = {
                 } else {
                     // Default starter if no party
                     const starter = new Pokemon('pikachu', 5);
+                    starter.name = 'HERO';
                     this.player.addPokemon(starter);
                 }
                 
@@ -282,7 +283,7 @@ const game = {
     updateUI() {
         document.getElementById('money-amount').textContent = this.player.money;
         
-        // Update Pokemon list if screen is open
+        // Update squad list if screen is open
         const pokemonScreen = document.getElementById('pokemon-screen');
         if (!pokemonScreen.classList.contains('hidden')) {
             this.updatePokemonScreen();
@@ -300,14 +301,14 @@ const game = {
         list.innerHTML = '';
         
         if (this.player.party.length === 0) {
-            list.innerHTML = '<div style="padding: 20px; text-align: center;">No Pokemon in party</div>';
+            list.innerHTML = '<div style="padding: 20px; text-align: center;">No allies in squad</div>';
             return;
         }
         
         this.player.party.forEach((pokemon, index) => {
             const item = document.createElement('div');
             item.className = 'pokemon-item';
-            const status = pokemon.isFainted() ? ' (FAINTED)' : '';
+            const status = pokemon.isFainted() ? ' (DOWN)' : '';
             item.innerHTML = `
                 <strong>${pokemon.name}</strong> Lv.${pokemon.level}${status}<br>
                 HP: ${pokemon.currentHP}/${pokemon.maxHP}<br>
@@ -337,7 +338,7 @@ const game = {
     
     handleMenuAction(menu) {
         switch (menu) {
-            case 'pokemon':
+            case 'status':
                 this.updatePokemonScreen();
                 document.getElementById('pokemon-screen').classList.remove('hidden');
                 this.setState('menu');
@@ -395,18 +396,21 @@ const game = {
     handlePlayerMovement() {
         if (this.state !== 'playing') return;
         
-        // Lock the player onto a horizontal platform near the bottom for side-scroller feel.
-        const tileSize = this.map ? this.map.tileSize : 16;
-        const pathY = this.map ? (this.map.height - 5) : 0; // same formula as Map.generateMap
-        const pathThickness = 3;
-        const platformTop = (pathY - Math.floor(pathThickness / 2)) * tileSize;
-        const groundY = platformTop - this.player.height;
-        this.player.y = groundY;
-        
         let newX = this.player.x;
+        let newY = this.player.y;
         let moved = false;
         
-        // SIDE-SCROLLER: only allow left / right movement
+        // Allow full 4-directional movement again
+        if (this.keys['arrowup'] || this.keys['w']) {
+            newY -= this.player.speed;
+            this.player.direction = 'up';
+            moved = true;
+        }
+        if (this.keys['arrowdown'] || this.keys['s']) {
+            newY += this.player.speed;
+            this.player.direction = 'down';
+            moved = true;
+        }
         if (this.keys['arrowleft'] || this.keys['a']) {
             newX -= this.player.speed;
             this.player.direction = 'left';
@@ -420,6 +424,7 @@ const game = {
         
         if (moved) {
             const mapWidth = this.map ? this.map.width * this.map.tileSize : 10000;
+            const mapHeight = this.map ? this.map.height * this.map.tileSize : 10000;
 
             // Wrap horizontally for continuous/ongoing level
             if (newX < 0) {
@@ -428,8 +433,15 @@ const game = {
                 newX = 0;
             }
 
+            // Wrap vertically for continuous up/down movement
+            if (newY < 0) {
+                newY = mapHeight - this.player.height;
+            } else if (newY > mapHeight - this.player.height) {
+                newY = 0;
+            }
+
             this.player.x = newX;
-            this.player.y = groundY;
+            this.player.y = newY;
             this.player.moving = true;
             this.player.steps++;
             
@@ -468,7 +480,7 @@ const game = {
     
     async startVillainEncounter(villain) {
         if (!this.player.hasAlivePokemon()) {
-            showDialog('You need at least one Pokemon to battle!');
+            showDialog('You need at least one ally to battle!');
             villain.encountered = false; // Reset so they can try again
             return;
         }
@@ -493,10 +505,10 @@ const game = {
         }
         
         this.setState('battle');
-        // Create a villain Pokemon (stronger than wild Pokemon)
+        // Create a villain creature (stronger than wild creatures)
         const villainPokemon = createWildPokemon('grass', [8, 12]);
         // Set villain name
-        villainPokemon.name = `VILLAIN ${villain.villainType}`;
+        villainPokemon.name = 'MAESTRO';
         const playerPokemon = this.player.getFirstAlivePokemon();
         
         const battle = new Battle(playerPokemon, villainPokemon, villain);
@@ -504,22 +516,15 @@ const game = {
     },
     
     updateCamera() {
-        // Side-scroller camera: follow player horizontally and keep them on a fixed ground lane.
+        // Camera: follow player position (in all directions).
         const mapPixelWidth = this.map ? this.map.width * this.map.tileSize : this.canvas.width;
         const mapPixelHeight = this.map ? this.map.height * this.map.tileSize : this.canvas.height;
 
-        const tileSize = this.map ? this.map.tileSize : 16;
-        const pathY = this.map ? (this.map.height - 5) : 0;
-        const pathThickness = 3;
-        const platformTop = (pathY - Math.floor(pathThickness / 2)) * tileSize;
-        const groundY = platformTop - this.player.height;
-
-        // Horizontal follow without hard edges to keep the looping illusion
+        // Follow player centre
         let camX = this.player.x - this.canvas.width / 2;
-        // allow camera to move freely; Map.draw wraps tiles
+        let camY = this.player.y - this.canvas.height / 2;
 
-        // Vertical: keep centered on the ground lane, clamped to map bounds
-        let camY = groundY - this.canvas.height / 2;
+        // Clamp vertically to map; horizontally we can let wrapping handle it
         camY = Math.max(0, Math.min(camY, Math.max(0, mapPixelHeight - this.canvas.height)));
 
         this.camera.x = camX;
@@ -620,11 +625,11 @@ const game = {
                 }))
             }
         };
-        localStorage.setItem('pokemonSave', JSON.stringify(saveData));
+        localStorage.setItem('heroSave', JSON.stringify(saveData));
     },
     
     loadGame() {
-        const saveData = localStorage.getItem('pokemonSave');
+        const saveData = localStorage.getItem('heroSave');
         if (saveData) {
             try {
                 const data = JSON.parse(saveData);

@@ -42,6 +42,22 @@ class Player {
         this.walkLeftCols = 6;
         this.walkLeftRows = 6;
         this.walkLeftFrameCount = this.walkLeftCols * this.walkLeftRows;
+
+        // Walking-up animation spritesheet
+        this.walkUpSheet = null;
+        this.walkUpFrameWidth = this.width;
+        this.walkUpFrameHeight = this.height;
+        this.walkUpCols = 6;
+        this.walkUpRows = 6;
+        this.walkUpFrameCount = this.walkUpCols * this.walkUpRows;
+
+        // Walking-down animation spritesheet
+        this.walkDownSheet = null;
+        this.walkDownFrameWidth = this.width;
+        this.walkDownFrameHeight = this.height;
+        this.walkDownCols = 6;
+        this.walkDownRows = 6;
+        this.walkDownFrameCount = this.walkDownCols * this.walkDownRows;
         
         // Load sprites
         this.loadSprites();
@@ -137,6 +153,70 @@ class Player {
             console.error('Failed to load left walk spritesheet: Assets/leftsprite.png');
         };
         walkLeft.src = 'Assets/leftsprite.png';
+
+        // Load walking-up spritesheet for animation
+        const walkUp = new Image();
+        walkUp.onload = () => {
+            console.log('Up walk spritesheet loaded');
+            this.walkUpSheet = walkUp;
+            const sheetWidth = walkUp.naturalWidth || walkUp.width;
+            const sheetHeight = walkUp.naturalHeight || walkUp.height;
+            if (sheetWidth > 0 && sheetHeight > 0) {
+                const frameSize = 256;
+                this.walkUpFrameWidth = frameSize;
+                this.walkUpFrameHeight = frameSize;
+
+                console.log(
+                    'Up-walk sheet frame size:',
+                    this.walkUpFrameWidth,
+                    this.walkUpFrameHeight,
+                    'grid:',
+                    this.walkUpCols,
+                    'x',
+                    this.walkUpRows,
+                    'frames:',
+                    this.walkUpFrameCount
+                );
+            } else {
+                console.warn('Up walk spritesheet has invalid dimensions:', sheetWidth, sheetHeight);
+            }
+        };
+        walkUp.onerror = () => {
+            console.error('Failed to load up walk spritesheet: Assets/walkingup.png');
+        };
+        walkUp.src = 'Assets/walkingup.png';
+
+        // Load walking-down spritesheet for animation
+        const walkDown = new Image();
+        walkDown.onload = () => {
+            console.log('Down walk spritesheet loaded');
+            this.walkDownSheet = walkDown;
+            const sheetWidth = walkDown.naturalWidth || walkDown.width;
+            const sheetHeight = walkDown.naturalHeight || walkDown.height;
+            if (sheetWidth > 0 && sheetHeight > 0) {
+                const frameSize = 256;
+                this.walkDownFrameWidth = frameSize;
+                this.walkDownFrameHeight = frameSize;
+
+                console.log(
+                    'Down-walk sheet frame size:',
+                    this.walkDownFrameWidth,
+                    this.walkDownFrameHeight,
+                    'grid:',
+                    this.walkDownCols,
+                    'x',
+                    this.walkDownRows,
+                    'frames:',
+                    this.walkDownFrameCount
+                );
+            } else {
+                console.warn('Down walk spritesheet has invalid dimensions:', sheetWidth, sheetHeight);
+            }
+        };
+        walkDown.onerror = () => {
+            console.error('Failed to load down walk spritesheet: Assets/walkingdown.png');
+        };
+        walkDown.src = 'Assets/walkingdown.png';
     }
     
     addPokemon(pokemon) {
@@ -181,6 +261,84 @@ class Player {
         
         // Add bobbing animation
         const bobOffset = Math.sin(Date.now() / 500) * 3; // Bob up and down 3 pixels
+
+        // Walking up animation using spritesheet
+        if (
+            this.direction === 'up' &&
+            this.walkUpSheet &&
+            this.walkUpSheet.complete &&
+            (this.walkUpSheet.naturalWidth || this.walkUpSheet.width) > 0
+        ) {
+            const totalFramesUp = Math.max(1, this.walkUpFrameCount);
+            const frameIndexUp = this.moving
+                ? Math.floor(Date.now() / 100) % totalFramesUp
+                : 0;
+
+            const colU = frameIndexUp % this.walkUpCols;
+            const rowU = Math.floor(frameIndexUp / this.walkUpCols);
+
+            const cellWidthU = (this.walkUpSheet.naturalWidth || this.walkUpSheet.width) / this.walkUpCols;
+            const cellHeightU = (this.walkUpSheet.naturalHeight || this.walkUpSheet.height) / this.walkUpRows;
+            const offsetXU = (cellWidthU - this.walkUpFrameWidth) / 2;
+            const offsetYU = (cellHeightU - this.walkUpFrameHeight) / 2;
+
+            const sxU = colU * cellWidthU + offsetXU;
+            const syU = rowU * cellHeightU + offsetYU;
+            const swU = this.walkUpFrameWidth;
+            const shU = this.walkUpFrameHeight;
+
+            ctx.drawImage(
+                this.walkUpSheet,
+                sxU,
+                syU,
+                swU,
+                shU,
+                screenX,
+                screenY + bobOffset,
+                this.width,
+                this.height
+            );
+            return;
+        }
+
+        // Walking down animation using spritesheet
+        if (
+            this.direction === 'down' &&
+            this.walkDownSheet &&
+            this.walkDownSheet.complete &&
+            (this.walkDownSheet.naturalWidth || this.walkDownSheet.width) > 0
+        ) {
+            const totalFramesDown = Math.max(1, this.walkDownFrameCount);
+            const frameIndexDown = this.moving
+                ? Math.floor(Date.now() / 100) % totalFramesDown
+                : 0;
+
+            const colD = frameIndexDown % this.walkDownCols;
+            const rowD = Math.floor(frameIndexDown / this.walkDownCols);
+
+            const cellWidthD = (this.walkDownSheet.naturalWidth || this.walkDownSheet.width) / this.walkDownCols;
+            const cellHeightD = (this.walkDownSheet.naturalHeight || this.walkDownSheet.height) / this.walkDownRows;
+            const offsetXD = (cellWidthD - this.walkDownFrameWidth) / 2;
+            const offsetYD = (cellHeightD - this.walkDownFrameHeight) / 2;
+
+            const sxD = colD * cellWidthD + offsetXD;
+            const syD = rowD * cellHeightD + offsetYD;
+            const swD = this.walkDownFrameWidth;
+            const shD = this.walkDownFrameHeight;
+
+            ctx.drawImage(
+                this.walkDownSheet,
+                sxD,
+                syD,
+                swD,
+                shD,
+                screenX,
+                screenY + bobOffset,
+                this.width,
+                this.height
+            );
+            return;
+        }
 
         // Walking-left animation using spritesheet
         if (
